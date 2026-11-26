@@ -1,0 +1,93 @@
+# Every push and pull request: lint, unit tests, Spark tests on a real SparkSession, image builds.
+# Weekly and on demand: the whole platform in Docker Compose, checked end to end (e2e job).
+# Actions are pinned to full commit SHAs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MLFLOW_DISABLE_AGENT_HINT: "1"
+
+jobs:
+  test:
+    name: Lint & unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra ml --extra api --group dev
+      - run: uv run ruff check . && uv run ruff format --check .
+      - name: Contract file matches the pydantic model
+        run: uv run predmaint contract --out /tmp/schema.json && diff -u contracts/telemetry.v1.schema.json /tmp/schema.json
+      - run: uv run pytest -q -m "not spark"
+
+  spark:
+    name: Spark transformation tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra ml --extra api --group dev --group spark
+      - run: uv run pytest -q -m spark
+
+  images:
+    name: Build images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose build
+      - name: Spark image has the connectors
+        run: docker run --rm --entrypoint ls predmaint-spark:local /opt/spark/jars | grep -E '^(delta-spark|spark-sql-kafka|hadoop-aws)'
+
+  e2e:
+    name: End-to-end (whole platform)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: [test, spark]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra ml --group dev
+      - run: docker compose up -d --build --wait --wait-timeout 600 kafka seaweedfs postgres mlflow api grafana
+      - run: docker compose up -d --build
+      - run: uv run python scripts/e2e_check.py
+        env:
+          E2E_TIMEOUT: "1500"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 spark simulator trainer mlflow
