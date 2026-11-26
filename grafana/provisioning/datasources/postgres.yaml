@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: Serving Postgres
+    uid: predmaint-pg
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: predmaint
+    secureJsonData:
+      password: predmaint
+    jsonData:
+      database: predmaint
+      sslmode: disable
+      postgresVersion: 1700
+    isDefault: true
