@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+docs
+tests
+grafana
+airflow
+sql
+*.md
+!README.md
