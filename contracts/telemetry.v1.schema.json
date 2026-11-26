@@ -1,0 +1,120 @@
+{
+  "additionalProperties": false,
+  "description": "One production cycle of one machine.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "event_id": {
+      "description": "Unique per event; duplicates are dropped",
+      "maxLength": 64,
+      "minLength": 8,
+      "title": "Event Id",
+      "type": "string"
+    },
+    "machine_id": {
+      "pattern": "^M-\\d{2,4}$",
+      "title": "Machine Id",
+      "type": "string"
+    },
+    "machine_type": {
+      "description": "Product quality variant: low, medium, high",
+      "enum": [
+        "L",
+        "M",
+        "H"
+      ],
+      "title": "Machine Type",
+      "type": "string"
+    },
+    "event_time": {
+      "description": "When the cycle ended, UTC",
+      "format": "date-time",
+      "title": "Event Time",
+      "type": "string"
+    },
+    "cycle": {
+      "minimum": 0,
+      "title": "Cycle",
+      "type": "integer"
+    },
+    "air_temperature_k": {
+      "maximum": 340.0,
+      "minimum": 270.0,
+      "title": "Air Temperature K",
+      "type": "number"
+    },
+    "process_temperature_k": {
+      "maximum": 360.0,
+      "minimum": 270.0,
+      "title": "Process Temperature K",
+      "type": "number"
+    },
+    "rotational_speed_rpm": {
+      "maximum": 4000.0,
+      "minimum": 0.0,
+      "title": "Rotational Speed Rpm",
+      "type": "number"
+    },
+    "torque_nm": {
+      "maximum": 150.0,
+      "minimum": 0.0,
+      "title": "Torque Nm",
+      "type": "number"
+    },
+    "tool_wear_min": {
+      "maximum": 400.0,
+      "minimum": 0.0,
+      "title": "Tool Wear Min",
+      "type": "number"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "failure",
+        "maintenance"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "failure_mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "TWF",
+            "HDF",
+            "PWF",
+            "OSF",
+            "RNF"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Mode"
+    }
+  },
+  "required": [
+    "event_id",
+    "machine_id",
+    "machine_type",
+    "event_time",
+    "cycle",
+    "air_temperature_k",
+    "process_temperature_k",
+    "rotational_speed_rpm",
+    "torque_nm",
+    "tool_wear_min",
+    "status"
+  ],
+  "title": "machine.telemetry v1",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Med-Dev-99/Predictive_maintenance/contracts/telemetry.v1.schema.json"
+}
