@@ -1,0 +1,67 @@
+[project]
+name = "predmaint"
+version = "2.0.0"
+description = "Real-time predictive maintenance platform: Kafka, Spark Structured Streaming, Delta Lake, MLflow, Airflow."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Mohamed El Korchi" }]
+requires-python = ">=3.10"
+dependencies = [
+  "pydantic>=2.10",
+  "numpy>=1.26",
+  "pandas>=2.2,<3",  # PySpark 4.2 supports pandas 2.x
+  "pyarrow>=17",
+  "confluent-kafka>=2.6",
+  "psycopg[binary]>=3.2",
+]
+
+[project.optional-dependencies]
+ml = [
+  "lightgbm>=4.5",
+  "scikit-learn>=1.5",
+  "mlflow-skinny>=3.10",
+  "deltalake>=1.0",
+  "duckdb>=1.2",
+]
+api = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "psycopg-pool>=3.2",
+]
+
+[project.scripts]
+predmaint = "predmaint.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.8",
+  "httpx>=0.27",
+]
+spark = [
+  "pyspark==4.2.0",
+  "delta-spark==4.4.1",
+]
+
+[tool.uv]
+# Never resolve a release younger than two weeks (supply-chain hygiene); bump deliberately.
+exclude-newer = "2026-11-12T00:00:00Z"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/predmaint"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["spark: needs a local Spark session (Java)"]
